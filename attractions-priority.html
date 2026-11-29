@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trip priorities</title>
+<style>
+:root{
+  --bg:#e8eef0; --card:#ffffff; --ink:#10242b; --muted:#5d727a; --line:#d3dde0;
+  --accent:#0e7c86; --accent-ink:#ffffff; --badge:#ffc83d; --badge-ink:#10242b;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0d1a1e; --card:#16272d; --ink:#e9f1f3; --muted:#8ea5ad; --line:#26393f;
+         --accent:#3ec1cc; --accent-ink:#062226; }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:16px/1.4 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:env(safe-area-inset-top,0px) 0 calc(88px + env(safe-area-inset-bottom,0px));
+  -webkit-tap-highlight-color:transparent;
+}
+header{padding:20px 16px 8px;max-width:640px;margin:0 auto}
+h1{font-size:1.6rem;margin:0 0 4px;letter-spacing:-.01em}
+header p{margin:0;color:var(--muted);font-size:.95rem}
+#grid{
+  display:flex; flex-direction:column;
+  gap:10px; padding:12px 16px; max-width:640px; margin:0 auto;
+}
+.tile{
+  display:flex; align-items:stretch;
+  background:var(--card); border-radius:14px; overflow:hidden;
+  border:1px solid var(--line); position:relative;
+  user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+  touch-action:pan-y; cursor:grab;
+}
+.tile .pic{flex:none; width:128px; min-height:88px; position:relative; background:linear-gradient(135deg,#0e7c86,#1b3b5a); overflow:hidden}
+.tile img{width:100%; height:100%; object-fit:cover; display:block; pointer-events:none}
+.tile .pic.noimg img{display:none}
+.tile .pic.noimg::after{
+  content:attr(data-initial); position:absolute; inset:0; display:grid; place-items:center;
+  font-size:3rem; font-weight:700; color:rgba(255,255,255,.55);
+}
+.rank{
+  position:absolute; top:6px; left:6px; min-width:28px; height:28px; padding:0 8px;
+  border-radius:14px; background:var(--badge); color:var(--badge-ink);
+  font-weight:800; font-size:.95rem; display:grid; place-items:center;
+  box-shadow:0 1px 4px rgba(0,0,0,.35); z-index:1;
+}
+.play{
+  position:absolute; right:6px; bottom:6px; width:36px; height:36px; border-radius:50%;
+  border:0; background:rgba(0,0,0,.65); color:#fff; font-size:1rem; display:grid; place-items:center;
+  cursor:pointer; z-index:1; padding:0 0 0 3px;
+}
+.tile h3{margin:0; flex:1; min-width:0; align-self:center; padding:12px 8px 12px 14px; font-size:1rem; line-height:1.3; font-weight:650;
+  display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+.handle{
+  flex:none; width:56px; display:grid; place-items:center; touch-action:none; cursor:grab;
+  color:var(--muted); border-left:1px solid var(--line);
+}
+.handle::before{
+  content:""; width:14px; height:21px;
+  background:radial-gradient(circle, currentColor 1.7px, transparent 2.2px) 0 0/7px 7px;
+}
+.handle:hover,.tile.floating .handle{color:var(--accent)}
+.tile.ghost{opacity:.3; outline:2px dashed var(--accent); outline-offset:-2px}
+.tile.floating{
+  position:fixed; left:0; top:0; z-index:60; margin:0; pointer-events:none;
+  box-shadow:0 14px 34px rgba(0,0,0,.4); cursor:grabbing;
+}
+body.dragging{overscroll-behavior:contain}
+
+.bar{
+  position:fixed; left:0; right:0; bottom:0; z-index:40;
+  display:flex; gap:10px; justify-content:center;
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));
+  background:var(--card); border-top:1px solid var(--line);
+}
+button.btn{
+  font:inherit; font-weight:650; border-radius:12px; padding:12px 18px; border:1px solid var(--line);
+  background:transparent; color:var(--ink); cursor:pointer; min-height:46px;
+}
+button.btn.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent); flex:1; max-width:340px}
+button.btn:focus-visible,.play:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+
+.overlay{position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.6); display:none; align-items:flex-end; justify-content:center}
+.overlay.open{display:flex}
+.sheet{
+  background:var(--card); width:100%; max-width:560px; max-height:88vh; overflow:auto;
+  border-radius:18px 18px 0 0; padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));
+}
+.sheet h2{margin:0 0 10px; font-size:1.2rem}
+.sheet ol{margin:0 0 14px; padding-left:1.6rem}
+.sheet li{padding:3px 0}
+.actions{display:flex; flex-wrap:wrap; gap:8px}
+.actions .btn{flex:1 1 130px}
+#video .sheet{padding:12px; border-radius:14px; margin:auto 12px; max-width:720px}
+.frame{aspect-ratio:16/9; width:100%; background:#000; border-radius:10px; overflow:hidden}
+.frame iframe{width:100%; height:100%; border:0}
+#video{align-items:center}
+.toast{
+  position:fixed; left:50%; bottom:calc(90px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%);
+  background:var(--ink); color:var(--bg); padding:9px 16px; border-radius:20px; z-index:90;
+  font-size:.9rem; opacity:0; transition:opacity .2s; pointer-events:none;
+}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion: reduce){ .toast{transition:none} }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Rank your must-sees</h1>
+  <p>Drag the grip on the right of a row, or touch and hold the row, then move it up or down. The top row is your first priority.</p>
+</header>
+
+<main id="grid" aria-label="Attractions in priority order"></main>
+
+<div class="bar">
+  <button class="btn" id="resetBtn" type="button">Reset</button>
+  <button class="btn primary" id="exportBtn" type="button">Export my list</button>
+</div>
+
+<div class="overlay" id="exportSheet" role="dialog" aria-modal="true" aria-labelledby="exTitle">
+  <div class="sheet">
+    <h2 id="exTitle">My priority list</h2>
+    <ol id="exList"></ol>
+    <div class="actions">
+      <button class="btn primary" id="copyBtn" type="button">Copy text</button>
+      <button class="btn" id="shareBtn" type="button" hidden>Share</button>
+      <button class="btn" id="txtBtn" type="button">Download .txt</button>
+      <button class="btn" id="jsonBtn" type="button">Download .json</button>
+      <button class="btn" id="exClose" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="video" role="dialog" aria-modal="true" aria-label="Video">
+  <div class="sheet">
+    <div class="frame" id="frameBox"></div>
+    <div class="actions" style="margin-top:10px"><button class="btn" id="vClose" type="button">Close video</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* =====================================================================
+   EDIT YOUR DATA HERE
+   The three lists are matched by position: item 1 in NAMES uses item 1
+   in IMAGES and item 1 in VIDEOS. The order below is the starting order.
+   Leave a video as "" to hide its play button.
+   Video format: "https://www.youtube.com/embed/VIDEO_ID"
+   ===================================================================== */
+const NAMES = [
+  "228 Peace Memorial Park",
+  "Bao'an Temple",
+  "Beitou Hot Spring Museum / Thermal Valley",
+  "Beitou Park Outdoor Hot Spring Bathing Pool",
+  "Chiang Kai-shek Memorial Hall",
+  "City Mall (台北地下街)"
+];
+
+const IMAGES = [
+  "https://lh3.googleusercontent.com/grass-cs/AABkmLei0glOfnWr2fQdT8wTxPpDxWsS1USdSvuy1FaHSAISPGuWGYCpgmc6W4C0VCsnF29KFEW3seAWFXlH0OHwWNiPRaWjTrSECRz4dczsynxRr2MM_-jiBXR1slxPwaRm_45ciobN=w326-h312-n-k-no",
+  "https://taiwaneverything.cc/wp-content/uploads/2025/09/10-2.jpg",
+  "https://taiwantravelblog.com/wp-content/uploads/2024/09/83618a48-7693-4a21-a9c2-cc4927190033.jfif",
+  "https://www.furama.com/images/hotpsringCover.jpg",
+  "https://taiwanderers.com/wp-content/uploads/2025/03/change-guards-3-635x800.jpg",
+  "https://www.travel.taipei/content/images/attractions/492074/1024x768_attractions-image-_zrmpbbc306jda4hyop1aw.jpg"
+];
+
+const VIDEOS = [
+  "https://www.youtube.com/embed/8N6-QfVBuDU",  // e.g. "https://www.youtube.com/embed/XXXXXXXXXXX"
+  "https://www.youtube.com/embed/Azt-uXohSz8",
+  "https://www.youtube.com/embed/IypQ4IsK_wg",
+  "",
+  "https://www.youtube.com/embed/3Fk7tX100zo",
+  "https://www.youtube.com/embed/l79YnxRzI7U"
+];
+/* ===================== END OF EDITABLE DATA ===================== */
+
+const STORE_KEY = "tripPriorities.v1";
+const SIGNATURE = NAMES.join("|");
+const grid = document.getElementById("grid");
+const $ = id => document.getElementById(id);
+const defaultOrder = () => NAMES.map((_, i) => i);
+
+function loadOrder(){
+  try{
+    const s = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (s && s.sig === SIGNATURE && Array.isArray(s.order) && s.order.length === NAMES.length) return s.order;
+  }catch(e){}
+  return defaultOrder();
+}
+function saveOrder(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify({sig:SIGNATURE, order:currentOrder()})); }catch(e){}
+}
+const currentOrder = () => [...grid.children].filter(t => !t.classList.contains("floating")).map(t => +t.dataset.i);
+
+function render(order){
+  grid.textContent = "";
+  order.forEach(i => {
+    const tile = document.createElement("article");
+    tile.className = "tile"; tile.dataset.i = i;
+
+    const pic = document.createElement("div");
+    pic.className = "pic"; pic.dataset.initial = (NAMES[i] || "?").charAt(0);
+    const img = document.createElement("img");
+    img.alt = ""; img.draggable = false; img.loading = "lazy"; img.decoding = "async";
+    img.onerror = () => pic.classList.add("noimg");
+    if (IMAGES[i]) img.src = IMAGES[i]; else pic.classList.add("noimg");
+    const rank = document.createElement("span"); rank.className = "rank";
+    pic.append(img, rank);
+
+    if (VIDEOS[i]){
+      const b = document.createElement("button");
+      b.className = "play"; b.type = "button"; b.textContent = "▶";
+      b.setAttribute("aria-label", "Watch video of " + NAMES[i]);
+      pic.append(b);
+    }
+    const h = document.createElement("h3"); h.textContent = NAMES[i];
+    const grip = document.createElement("div");
+    grip.className = "handle"; grip.setAttribute("aria-hidden", "true");
+    tile.append(pic, h, grip);
+    grid.append(tile);
+  });
+  updateRanks();
+}
+function updateRanks(){
+  [...grid.children].forEach((t, n) => { const r = t.querySelector(".rank"); if (r) r.textContent = n + 1; });
+}
+
+/* ---------- drag to reorder (touch: press and hold; mouse: just drag) ---------- */
+let press = null, drag = null, raf = 0;
+const HOLD_MS = 260, MOVE_TOL = 10;
+
+grid.addEventListener("pointerdown", e => {
+  if (e.target.closest(".play") || (e.pointerType === "mouse" && e.button !== 0)) return;
+  const tile = e.target.closest(".tile"); if (!tile) return;
+  press = {tile, x:e.clientX, y:e.clientY, type:e.pointerType, timer:null};
+  if (e.target.closest(".handle")){ beginDrag(e.clientX, e.clientY); return; }  /* grip: drag at once */
+  if (e.pointerType !== "mouse"){
+    press.timer = setTimeout(() => { if (press) beginDrag(press.x, press.y); }, HOLD_MS);
+  }
+});
+window.addEventListener("pointermove", e => {
+  if (drag){ drag.x = e.clientX; drag.y = e.clientY; positionClone(); checkTarget(); return; }
+  if (!press) return;
+  const moved = Math.hypot(e.clientX - press.x, e.clientY - press.y);
+  if (press.type === "mouse"){ if (moved > 5) beginDrag(e.clientX, e.clientY); }
+  else if (moved > MOVE_TOL){ cancelPress(); }   /* finger moved first: it is a scroll */
+  else { press.x = e.clientX; press.y = e.clientY; }
+});
+["pointerup","pointercancel"].forEach(ev => window.addEventListener(ev, () => { cancelPress(); if (drag) endDrag(); }));
+document.addEventListener("touchmove", e => { if (drag) e.preventDefault(); }, {passive:false});
+grid.addEventListener("contextmenu", e => e.preventDefault());
+
+function cancelPress(){ if (press && press.timer) clearTimeout(press.timer); press = null; }
+
+function beginDrag(x, y){
+  const tile = press.tile; cancelPress();
+  const r = tile.getBoundingClientRect();
+  const clone = tile.cloneNode(true);
+  clone.classList.add("floating");
+  clone.style.width = r.width + "px";
+  document.body.append(clone);
+  tile.classList.add("ghost");
+  drag = {tile, clone, x, y, dx:x - r.left, dy:y - r.top};
+  document.body.classList.add("dragging");
+  if (navigator.vibrate) navigator.vibrate(12);
+  positionClone();
+  raf = requestAnimationFrame(autoScroll);
+}
+function positionClone(){
+  drag.clone.style.transform = `translate(${drag.x - drag.dx}px, ${drag.y - drag.dy}px) scale(1.05) rotate(1.5deg)`;
+}
+function checkTarget(){
+  /* Compare the finger with each neighbour's layout midpoint. offsetTop ignores the
+     slide animation, so a row that is still animating can't be hit by mistake and swap back. */
+  const gTop = grid.getBoundingClientRect().top;
+  const py = drag.y - gTop;
+  const mid = t => t.offsetTop - grid.offsetTop + t.offsetHeight / 2;
+  const sib = (t, dir) => { let n = dir < 0 ? t.previousElementSibling : t.nextElementSibling;
+    while (n && n.classList.contains("floating")) n = dir < 0 ? n.previousElementSibling : n.nextElementSibling; return n; };
+  for (let guard = 0; guard < 50; guard++){
+    const prev = sib(drag.tile, -1), next = sib(drag.tile, 1);
+    if (prev && py < mid(prev)) moveTile(drag.tile, prev, false);
+    else if (next && py > mid(next)) moveTile(drag.tile, next, true);
+    else break;
+  }
+  updateRanks();
+}
+function moveTile(tile, ref, after){
+  const others = [...grid.children].filter(k => k !== tile);
+  const first = new Map(others.map(k => [k, k.getBoundingClientRect()]));
+  after ? ref.after(tile) : ref.before(tile);
+  others.forEach(k => {
+    const a = first.get(k), b = k.getBoundingClientRect();
+    const dx = a.left - b.left, dy = a.top - b.top;
+    if ((dx || dy) && k.animate) k.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:"none"}], {duration:180, easing:"ease"});
+  });
+}
+function autoScroll(){
+  if (!drag) return;
+  const edge = 90, h = window.innerHeight;
+  let v = 0;
+  if (drag.y < edge) v = -Math.ceil((edge - drag.y) / 6);
+  else if (drag.y > h - edge - 70) v = Math.ceil((drag.y - (h - edge - 70)) / 6);
+  if (v){ window.scrollBy(0, v); checkTarget(); }
+  raf = requestAnimationFrame(autoScroll);
+}
+function endDrag(){
+  cancelAnimationFrame(raf);
+  drag.clone.remove(); drag.tile.classList.remove("ghost");
+  document.body.classList.remove("dragging");
+  drag = null; updateRanks(); saveOrder();
+}
+
+/* ---------- video ---------- */
+function openVideo(i){
+  let src = VIDEOS[i];
+  try{ const u = new URL(src); u.searchParams.set("autoplay", "1"); u.searchParams.set("rel", "0"); src = u.toString(); }catch(e){}
+  const f = document.createElement("iframe");
+  f.src = src; f.title = NAMES[i]; f.allowFullscreen = true;
+  f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+  f.referrerPolicy = "strict-origin-when-cross-origin";
+  $("frameBox").replaceChildren(f);
+  $("video").classList.add("open");
+}
+function closeVideo(){ $("frameBox").replaceChildren(); $("video").classList.remove("open"); }
+grid.addEventListener("click", e => {
+  const b = e.target.closest(".play"); if (!b) return;
+  openVideo(+b.closest(".tile").dataset.i);
+});
+$("vClose").onclick = closeVideo;
+$("video").addEventListener("click", e => { if (e.target === $("video")) closeVideo(); });
+
+/* ---------- export ---------- */
+const orderedNames = () => currentOrder().map(i => NAMES[i]);
+const asText = () => "My priority list\n" + orderedNames().map((n, k) => `${k + 1}. ${n}`).join("\n");
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1600); }
+function download(name, text, type){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$("exportBtn").onclick = () => {
+  $("exList").replaceChildren(...orderedNames().map(n => { const li = document.createElement("li"); li.textContent = n; return li; }));
+  $("shareBtn").hidden = !navigator.share;
+  $("exportSheet").classList.add("open");
+};
+$("exClose").onclick = () => $("exportSheet").classList.remove("open");
+$("exportSheet").addEventListener("click", e => { if (e.target === $("exportSheet")) $("exportSheet").classList.remove("open"); });
+$("copyBtn").onclick = async () => {
+  try{ await navigator.clipboard.writeText(asText()); toast("Copied to clipboard"); }
+  catch(e){
+    const ta = document.createElement("textarea"); ta.value = asText(); document.body.append(ta); ta.select();
+    try{ document.execCommand("copy"); toast("Copied to clipboard"); }catch(_){ toast("Copy failed"); }
+    ta.remove();
+  }
+};
+$("shareBtn").onclick = () => { navigator.share({title:"My priority list", text:asText()}).catch(() => {}); };
+$("txtBtn").onclick = () => download("priority-list.txt", asText(), "text/plain");
+$("jsonBtn").onclick = () => download("priority-list.json", JSON.stringify(
+  currentOrder().map((i, k) => ({rank:k + 1, name:NAMES[i], image:IMAGES[i] || "", video:VIDEOS[i] || ""})), null, 2), "application/json");
+
+$("resetBtn").onclick = () => {
+  if (confirm("Put the tiles back in their starting order?")){ render(defaultOrder()); saveOrder(); }
+};
+
+render(loadOrder());
+</script>
+</body>
+</html>
