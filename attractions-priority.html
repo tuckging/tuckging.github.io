@@ -155,30 +155,84 @@ button.btn:focus-visible,.play:focus-visible{outline:3px solid var(--accent); ou
    Video format: "https://www.youtube.com/embed/VIDEO_ID"
    ===================================================================== */
 const NAMES = [
+  "Taipei 101",
+  "Bao'an Temple 臺北大龍峒保安宮",
   "228 Peace Memorial Park",
-  "Bao'an Temple",
-  "Beitou Hot Spring Museum / Thermal Valley",
-  "Beitou Park Outdoor Hot Spring Bathing Pool",
-  "Chiang Kai-shek Memorial Hall",
-  "City Mall (台北地下街)"
+  "Chiang Kai-shek Memorial Hall 中正紀念堂",
+  "City Mall 台北地下街",
+  "Dadaocheng 大稻埕",
+  "Dihua Street 迪化街",
+  "Xi Men Ding 西門町",
+  "Elephant Mountain (象山步道)",
+  "Nanmen Market 南門市場",
+  "National Revolutionary Martyrs' Shrine 國民革命忠烈祠",
+
+  "Ningxia (寧夏夜市) / Raohe (饒河街觀光夜市) / Shilin Night Market (士林夜市)",
+  "Tamsui (淡水)",
+  "Tianyuan temple (天元宮)",
+  "Taipei Rose Festival @ Taipei Rose Garden (臺北玫瑰園)",
+  "Qingtian Street (青田街)",
+  "Maokong (貓空)",
+  "Yehliu Geopark (野柳地質公園) / Jiu Fen (九份老街) / Shifen (十分老街)",
+
+  "Beitou Park (北投公園) / Hot Spring Museum (北投溫泉博物館) / Thermal Valley (地熱谷)",
+  "Shan Tseng Chi Flower Festival (三層崎花海) @ Beitoushe Sancengqi Park (北投社三層崎公園)",
+  "Alishan (阿里山)",
+  "Chiayi (嘉義)",
 ];
 
 const IMAGES = [
-  "https://lh3.googleusercontent.com/grass-cs/AABkmLei0glOfnWr2fQdT8wTxPpDxWsS1USdSvuy1FaHSAISPGuWGYCpgmc6W4C0VCsnF29KFEW3seAWFXlH0OHwWNiPRaWjTrSECRz4dczsynxRr2MM_-jiBXR1slxPwaRm_45ciobN=w326-h312-n-k-no",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTI9-ofy7gZrhecf_a3QEPAiC3I-Lh8XiuqiemXY_xZl2BhxN5cwlkXqm5V&s=10",
   "https://taiwaneverything.cc/wp-content/uploads/2025/09/10-2.jpg",
-  "https://taiwantravelblog.com/wp-content/uploads/2024/09/83618a48-7693-4a21-a9c2-cc4927190033.jfif",
-  "https://www.furama.com/images/hotpsringCover.jpg",
+  "https://lh3.googleusercontent.com/grass-cs/AABkmLei0glOfnWr2fQdT8wTxPpDxWsS1USdSvuy1FaHSAISPGuWGYCpgmc6W4C0VCsnF29KFEW3seAWFXlH0OHwWNiPRaWjTrSECRz4dczsynxRr2MM_-jiBXR1slxPwaRm_45ciobN=w326-h312-n-k-no",
   "https://taiwanderers.com/wp-content/uploads/2025/03/change-guards-3-635x800.jpg",
-  "https://www.travel.taipei/content/images/attractions/492074/1024x768_attractions-image-_zrmpbbc306jda4hyop1aw.jpg"
+  "https://www.travel.taipei/content/images/attractions/492074/1024x768_attractions-image-_zrmpbbc306jda4hyop1aw.jpg",
+  "https://andyventure.com/wp-content/uploads/2026/03/taiwan_dadaocheng_20260131_DSC09654.webp",
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Buildings_along_Dihua_Street_07.23_%2810%29.jpg/330px-Buildings_along_Dihua_Street_07.23_%2810%29.jpg?utm_source=zh.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+  "https://www.taiwan.net.tw/att/1/big_scenic_spots/pic_2254_3.jpg",
+  "https://www.travel.taipei/image/222136/?r=1637654412579",
+  "https://i0.wp.com/www.segreene.com/wp-content/uploads/2025/03/unit-ocawppQrVPxlE9AIqDPb_1902_%E6%8A%95%E5%BD%B1%E7%89%878-2.jpg?resize=1200%2C675&ssl=1",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQkpyuTvBTIMc5ukW677TPED73LT3N0nVmOoZBP45JCNg&s=10",
+
+  "https://www.taiwantourcar.com/wp-content/uploads/2019/05/%E4%B8%83%E9%A5%92%E6%B2%B3%E8%A1%971.jpg",
+  "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/12/16/e8/fd/bridge-of-lovers.jpg?w=1200&h=-1&s=1",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT2Ahno8dPauTJJ2D-gPJgBVsioVY6nbufTbncLTQnUFxVRtqEsVZcKbSr7&s=10",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlsPCCOwMdsYFGmUyetvhM_Kcli_haEYgzejntJXC2QiYQp09NMjslTkc&s=10",
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQO7OYyt6HvSYrWJ-nc4pYVb1ClBL01K067y16qqb9qHB2_Fif1zOo4Y1I&s=10",
+  "https://www.foreignersintaiwan.com/uploads/5/4/3/2/54326073/published/92097798-251089916046568-4080036846061486080-n.jpg?1640742302",
+  "https://res.klook.com/images/fl_lossy.progressive,q_65/c_fill,w_1295,h_863/w_80,x_15,y_15,g_south_west,l_Klook_water_br_trans_yhcmh3/activities/wov87v94j4rvw9skjwlb/%E5%8F%B0%E5%8C%97%EF%BD%9C%E9%87%8E%E6%9F%B3%E4%B9%9D%E4%BB%BD%E5%8D%81%E5%88%86%E9%BB%83%E9%87%91%E7%80%91%E5%B8%83%E4%B8%80%E6%97%A5%E9%81%8A.jpg",
+
+  "https://www.furama.com/images/hotpsringCover.jpg",
+  "https://www.travel.taipei/content/images/attractions/207827/1024x768_attractions-image-pkrrlzl040kji9uiohe7oa.jpg",
+  "https://image.kkday.com/v2/image/get/c_fill%2Ch_262%2Cq_75%2Ct_webp%2Cw_430/s1.kkday.com/product_10460/20161208022646_gqMxZ/png",
+  "https://ytimg.yam.com/images/article/20160907165222499.jpg",
 ];
 
 const VIDEOS = [
-  "https://www.youtube.com/embed/8N6-QfVBuDU",  // e.g. "https://www.youtube.com/embed/XXXXXXXXXXX"
+  "https://www.youtube.com/embed/BFJQMeQS6Cc",
   "https://www.youtube.com/embed/Azt-uXohSz8",
-  "https://www.youtube.com/embed/IypQ4IsK_wg",
-  "",
+  "https://www.youtube.com/embed/8N6-QfVBuDU",  // e.g. "https://www.youtube.com/embed/XXXXXXXXXXX"
   "https://www.youtube.com/embed/3Fk7tX100zo",
-  "https://www.youtube.com/embed/l79YnxRzI7U"
+  "https://www.youtube.com/embed/l79YnxRzI7U",
+  "https://www.youtube.com/embed/NoPiAmLdJCs",
+  "https://www.youtube.com/embed/50XAovLXLT0",
+  "https://www.youtube.com/embed/B8Pph8ZoUUg",
+  "https://www.youtube.com/embed/NhDDr9GbZ5U",
+  "https://www.youtube.com/embed/ZrWKVJ5ZxvM",
+  "https://www.youtube.com/embed/I1AaO_vZ6w8",
+
+  "https://www.youtube.com/embed/nIdZXN4Hxgg",
+  "https://www.youtube.com/embed/WNTWvlFy-sA",
+  "https://www.youtube.com/embed/MjipJ34kB2w", // shorts
+  "https://www.youtube.com/embed/kw2wgtfvO6o",
+  "https://www.youtube.com/embed/rAuMS5aVu0c",
+  "https://www.youtube.com/embed/cr12JiAqU-Q&t=78s",
+  "https://www.youtube.com/embed/EmAis2zTcHU",
+
+  "https://www.youtube.com/embed/IypQ4IsK_wg",
+  "https://www.youtube.com/embed/qbB3I0WyESI",
+  "https://www.youtube.com/embed/3zplCZ9HOVw",
+  "https://www.youtube.com/embed/BZFr5pav6rM",
 ];
 /* ===================== END OF EDITABLE DATA ===================== */
 
